@@ -12,6 +12,8 @@ Winter fog, pollution and seasonal demand can disrupt outpatient service deliver
 
 ## Live screenshots and demo video
 
+**[Watch the final narrated Winter Hacks 2026 submission video on YouTube](https://www.youtube.com/watch?v=gBnRzPsTziw)** — 2:56 walkthrough of Himweft's major features, AWS integration, winter scenarios and scientific evidence.
+
 **[Launch the public dashboard](https://backup-proof-ai.vercel.app/?demo=lucknow#judge-demo)** — React frontend + hosted Python API, no local setup or AWS purchase required.
 
 **[Download the recorded walkthrough and screenshots from the verified premium release](https://github.com/rishi-2005-code/Himweft-AI/actions/runs/50124062445/artifacts/17148747102)** (GitHub login may be required; contains the actual captioned WebM recording and screenshots, not generated mockups).
