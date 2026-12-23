@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "himweft-core"
+version = "0.1.0"
+description = "Dependency concentration and capacity stress modeling for research"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Repository = "https://github.com/rishi-2005-code/Himweft-AI"
+Issues = "https://github.com/rishi-2005-code/Himweft-AI/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
