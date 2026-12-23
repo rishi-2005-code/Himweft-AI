@@ -1,0 +1,38 @@
+name: Himweft Core packaging
+on:
+  pull_request:
+    paths:
+      - 'packages/himweft-core/**'
+      - '.github/workflows/himweft-core.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/himweft-core/**'
+      - '.github/workflows/himweft-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install build twine
+      - run: python -m build packages/himweft-core
+      - run: python -m twine check packages/himweft-core/dist/*
+      - run: |
+          python -m venv "$RUNNER_TEMP/core-wheel"
+          "$RUNNER_TEMP/core-wheel/bin/python" -m pip install --no-deps packages/himweft-core/dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/core-wheel/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/packages/himweft-core/tests" -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: himweft-core-${{ matrix.python }}
+          path: packages/himweft-core/dist/
