@@ -1,6 +1,9 @@
 name: OpenSSF criticality evidence
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/criticality.yml'
 permissions:
   contents: read
 jobs:
