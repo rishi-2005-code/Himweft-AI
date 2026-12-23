@@ -1,0 +1,59 @@
+name: Publish reviewed Himweft Core release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact reviewed package version (e.g. 0.1.0)
+        type: string
+        required: true
+      approve_publication:
+        description: I verified rights, package name and approval to publish
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: himweft-core-publish
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.approve_publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check release version and build
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          python -c 'import os,tomllib; from pathlib import Path; p=tomllib.loads(Path("packages/himweft-core/pyproject.toml").read_text()); assert p["project"]["version"] == os.environ["EXPECTED_VERSION"], "Version mismatch"'
+          python -m pip install build twine
+          python -m build packages/himweft-core
+          python -m twine check packages/himweft-core/dist/*
+          python -m venv "$RUNNER_TEMP/core-wheel"
+          "$RUNNER_TEMP/core-wheel/bin/python" -m pip install --no-deps packages/himweft-core/dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/core-wheel/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/packages/himweft-core/tests" -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-core-distributions
+          path: packages/himweft-core/dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/himweft-core/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-core-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
