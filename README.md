@@ -14,6 +14,8 @@ Winter fog, pollution and seasonal demand can disrupt outpatient service deliver
 
 [MIT license](LICENSE) (original software and documentation only; third-party materials retain their terms) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Community conduct](CODE_OF_CONDUCT.md) · [Impact evidence and reproducibility](docs/open_source.md).
 
+**Reusable Python alpha:** [Himweft Core](packages/himweft-core/README.md) provides dependency-free commitment analysis and capacity stress simulation. Install from source with `python -m pip install ./packages/himweft-core`; not yet published to PyPI. [Independent evaluation protocol](docs/pilot_and_adoption.md).
+
 External researchers and developers are invited to reproduce benchmarks, report discrepancies and contribute tested improvements. Himweft is a research prototype; independent deployments and downstream adoption are not yet established.
 
 ## Live screenshots and demo video
