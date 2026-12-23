@@ -10,6 +10,12 @@ Winter fog, pollution and seasonal demand can disrupt outpatient service deliver
 
 [![Himweft verification](https://github.com/rishi-2005-code/Himweft-AI/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/rishi-2005-code/Himweft-AI/actions/workflows/verification.yml)
 
+## Open-source participation
+
+[MIT license](LICENSE) (original software and documentation only; third-party materials retain their terms) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Community conduct](CODE_OF_CONDUCT.md) · [Impact evidence and reproducibility](docs/open_source.md).
+
+External researchers and developers are invited to reproduce benchmarks, report discrepancies and contribute tested improvements. Himweft is a research prototype; independent deployments and downstream adoption are not yet established.
+
 ## Live screenshots and demo video
 
 **[Watch the final narrated Winter Hacks 2026 submission video on YouTube](https://www.youtube.com/watch?v=gBnRzPsTziw)** — 2:56 walkthrough of Himweft's major features, AWS integration, winter scenarios and scientific evidence.
