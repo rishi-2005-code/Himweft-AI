@@ -1,0 +1,33 @@
+name: OpenSSF criticality evidence
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - name: Install official pinned tool
+        run: go install github.com/ossf/criticality_score/v2/cmd/criticality_score@v2.0.4
+      - name: Collect partial-source evidence (deps.dev disabled)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf 'tool=v2.0.4\nconfig=default\ndepsdev=disabled\n' > evidence/metadata.txt
+          date -u +%FT%TZ >> evidence/metadata.txt
+          criticality_score -depsdev-disable -format json "https://github.com/rishi-2005-code/Himweft-AI" > evidence/criticality.json
+          python -m json.tool evidence/criticality.json > /dev/null
+          test -s evidence/criticality.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partial-source-criticality-evidence
+          path: evidence/
+          if-no-files-found: error
