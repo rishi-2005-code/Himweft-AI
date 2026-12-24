@@ -57,7 +57,7 @@ def assess_commitments(capacities: Mapping[str, float],
     hhi = _total(x*x for x in shares.values())
     effective = 1/hhi if hhi else 0.0
     return {"demand": demand, "covered": covered,
-            "shortfall": max(0.0, demand-covered),
+            "shortfall": _total(p["shortfall"] for p in providers.values()),
             "coverage_percent": 100*(covered/demand) if demand else 0.0,
             "providers": providers, "provider_shares": shares,
             "concentration_index": hhi, "effective_providers": effective,
@@ -94,5 +94,5 @@ def simulate_capacity(daily_demand: float, daily_capacity: float,
     total = _total(row["demand"] for row in rows)
     covered = _total(row["covered"] for row in rows)
     return {"timeline": rows, "total_demand": total, "covered": covered,
-            "shortfall": max(0.0, total-covered),
+            "shortfall": _total(row["shortfall"] for row in rows),
             "coverage_percent": 100*(covered/total) if total else 0.0}
