@@ -1,0 +1,8 @@
+{"op":"provision","resources":{"van":2,"driver":1}}
+{"op":"reserve","request_id":"north","items":{"van":1,"driver":1}}
+{"op":"reserve","request_id":"east","items":{"driver":1,"van":1}}
+{"op":"snapshot"}
+{"op":"confirm","request_id":"north"}
+{"op":"release","request_id":"north"}
+{"op":"reserve","request_id":"east-retry","items":{"driver":1,"van":1}}
+{"op":"events"}
