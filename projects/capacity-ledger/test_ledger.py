@@ -131,6 +131,36 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(rows, self.db.events())
         self.assertEqual(len(rows), 5)
 
+    def test_snapshot_cursor_includes_expirations_and_resumes_after_restart(self):
+        empty = self.db.snapshot(with_cursor=True)
+        self.assertEqual(empty, {"at": self.now, "cursor": 0, "resources": self.db.snapshot()})
+        self.db.reserve("north", self.kit, ttl=1)
+        self.now += 1
+        snap = self.db.snapshot(with_cursor=True)
+        self.assertEqual(snap["resources"]["driver"]["free"], 1)
+        self.assertEqual(snap["cursor"], self.db.events()[-1]["seq"])
+        self.assertEqual(self.db.events()[-1]["state"], "EXPIRED")
+        other = Ledger(self.path, lambda: self.now)
+        other.reserve("south", self.kit)
+        other.confirm("south")
+        next_events = self.db.events(after=snap["cursor"])
+        self.assertEqual([(e["request_id"], e["state"]) for e in next_events],
+                         [("south", "HELD"), ("south", "CONFIRMED")])
+        self.assertEqual(other.snapshot(with_cursor=True)["cursor"], next_events[-1]["seq"])
+
+    def test_snapshot_cli_cursor_is_opt_in(self):
+        lines = ['{"op":"snapshot","with_cursor":"false"}',
+                 '{"op":"snapshot","with_cursor":true}', '{"op":"snapshot"}']
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("run.py")), str(self.path)],
+            input="\n".join(lines), text=True, capture_output=True, timeout=10,
+        )
+        invalid, wrapped, plain = map(json.loads, result.stdout.splitlines())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("boolean", invalid["error"])
+        self.assertEqual(plain["result"], wrapped["result"]["resources"])
+        self.assertEqual(wrapped["result"]["cursor"], 0)
+
     def test_failed_line_insertion_rolls_back_booking_and_event(self):
         with closing(sqlite3.connect(self.path)) as conn:
             conn.execute("""CREATE TRIGGER inject BEFORE INSERT ON items WHEN NEW.resource='van'

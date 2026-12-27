@@ -94,9 +94,17 @@ class Ledger:
         return {r["resource"]: {k: r[k] for k in ("total", "held", "confirmed", "free")}
                 for r in db.execute(query + " ORDER BY resource", names)}
 
-    def snapshot(self):
-        with self._transaction() as (db, _):
-            return self._snapshot(db)
+    def snapshot(self, *, with_cursor=False):
+        """Optionally pair stock with the last booking event reflected in it."""
+        if type(with_cursor) is not bool:
+            raise ValueError("with_cursor must be a boolean")
+        with self._transaction() as (db, now):
+            resources = self._snapshot(db)
+            if not with_cursor:
+                return resources
+            # A separate events() call could race a writer after the snapshot.
+            cursor = db.execute("SELECT COALESCE(MAX(seq), 0) FROM events").fetchone()[0]
+            return {"resources": resources, "at": now, "cursor": cursor}
 
     def _shortfalls(self, db, amounts):
         stock = self._snapshot(db, amounts)

@@ -30,7 +30,7 @@ Each line is one command and one transaction. Output is a JSON object containing
 | confirm | request_id | Make a live hold permanent until release. |
 | release | request_id | Return held or confirmed quantities. |
 | get | request_id | Read current state and requested items. |
-| snapshot | none | Show total, held, confirmed and free units. |
+| snapshot | optional with_cursor (boolean) | Show total, held, confirmed and free units. Optionally include the booking event cursor. |
 | events | optional after, limit | Events with sequence greater than the cursor in ascending order, up to 1,000. |
 
 See [example.jsonl](example.jsonl) for complete requests. IDs are 1–64 ASCII letters, digits, underscores or hyphens. Quantities must be positive integers up to one million. A request ID is bound to the items and TTL. A retry returns the current receipt without renewing it. Changing the payload requires a new ID.
@@ -42,6 +42,12 @@ For example, after North holds one van and the only driver, try this line.
 ```
 
 The result includes the check time in Unix seconds, `"available":false` and `"shortfalls":{"driver":1}`. A preview processes expired holds like a snapshot. It creates no booking and consumes no request ID. Another client can take capacity immediately afterward, so check the receipt from `reserve` before dispatching.
+
+### Start watching changes without a gap
+
+Use `{"op":"snapshot","with_cursor":true}` to read `resources`, `at` and `cursor` in one transaction. The cursor includes any expirations processed for that snapshot. It starts at zero when no bookings exist. Pass it as `after` to `events` to receive only subsequent booking changes. For example, a cursor of 12 means the next poll is `{"op":"events","after":12}`.
+
+Refresh the snapshot when changes arrive. Provisioning does not emit a booking event, so also refresh after adding resources. Omitting `with_cursor` keeps the original resource map response.
 
 ## State and recovery
 
