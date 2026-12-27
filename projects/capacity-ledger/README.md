@@ -40,7 +40,7 @@ See [example.jsonl](example.jsonl) for complete requests. IDs are 1–64 ASCII l
 - A HELD record can become CONFIRMED, RELEASED or EXPIRED. A CONFIRMED record can only become RELEASED. DECLINED, RELEASED and EXPIRED are terminal. A repeated or inapplicable action returns the existing state. Inspect the state before treating a request as confirmed.
 - Expiration is lazy. At the start of the next operation, unconfirmed holds with a deadline at or before the current second expire. The stored deadline only applies to HELD bookings. Event timestamps record when the change was processed.
 - The [schema](schema.sql) derives free units from booking state rather than maintaining a second mutable counter. Database triggers record transitions in the same transaction. Consumers can page through events and save their last processed sequence. A consumer that crashes before saving the cursor should deduplicate by sequence.
-- The tradeoff is one writer and a growing aggregation over booking history. Even snapshots can expire holds and take a write lock. This design targets a single machine and a bounded planning period. Larger deployments would need a retention policy, measured contention and independent capacity partitions.
+- A new reservation queries availability for just its 1–100 resources. The resource index supports those lookups, but the cost still grows with booking history for the requested resources. A full snapshot reads every resource. Both operations can expire holds and take a write lock. This design targets a single machine and a bounded planning period.
 
 ## Tests
 

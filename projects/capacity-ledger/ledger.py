@@ -82,9 +82,17 @@ class Ledger:
         return {**dict(booking), "items": {r["resource"]: r["qty"] for r in lines}}
 
     @staticmethod
-    def _snapshot(db):
+    def _snapshot(db, resources=None):
+        # Keep a full snapshot for reporting, but restrict booking checks to
+        # the requested bundle while we hold SQLite's single writer lock.
+        query = "SELECT * FROM availability"
+        names = () if resources is None else tuple(resources)
+        if resources is not None:
+            if not names:
+                return {}
+            query += " WHERE resource IN (" + ",".join("?" for _ in names) + ")"
         return {r["resource"]: {k: r[k] for k in ("total", "held", "confirmed", "free")}
-                for r in db.execute("SELECT * FROM availability ORDER BY resource")}
+                for r in db.execute(query + " ORDER BY resource", names)}
 
     def snapshot(self):
         with self._transaction() as (db, _):
@@ -101,7 +109,7 @@ class Ledger:
                     raise KeyConflict("use a new request ID for changed items or TTL")
                 return old
 
-            stock = self._snapshot(db)
+            stock = self._snapshot(db, amounts)
             if not amounts.keys() <= stock.keys():
                 raise ValueError("unknown resource")
             available = all(stock[r]["free"] >= qty for r, qty in amounts.items())

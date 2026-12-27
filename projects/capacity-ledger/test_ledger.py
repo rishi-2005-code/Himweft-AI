@@ -36,6 +36,22 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.db.reserve("b", self.kit)["state"], "DECLINED")
         self.assertEqual(self.db.reserve("b-2", self.kit)["state"], "HELD")
 
+    def test_bundle_query_is_scoped_and_agrees_with_full_snapshot(self):
+        self.db.provision({f"radio{i}": 2 for i in range(100)})
+        self.db.reserve("a", {"radio0": 1, "radio99": 2})
+        self.db.confirm("a")
+        self.db.reserve("b", {"van": 1})
+        all_stock = self.db.snapshot()
+        with closing(self.db._connect()) as conn:
+            subset = self.db._snapshot(conn, ["van", "radio99", "radio0"])
+        self.assertEqual(subset, {k: all_stock[k] for k in ("radio0", "radio99", "van")})
+        self.assertEqual(self.db.reserve("c", {"van": 1, "radio99": 1})["state"], "DECLINED")
+        with self.assertRaisesRegex(ValueError, "unknown resource"):
+            self.db.reserve("d", {"radio1": 1, "radio100": 1})
+        self.assertEqual(self.db.snapshot(), all_stock)
+        self.assertEqual(self.db.reserve("e", {f"radio{i}": 1 for i in range(100)})["state"],
+                         "DECLINED")
+
     def test_restart_and_same_payload_do_not_extend_ttl(self):
         old = self.db.reserve("a", self.kit, 30)
         self.now += 10
