@@ -22,7 +22,7 @@ def main():
     parser.add_argument("database")
     db = Ledger(parser.parse_args().database)
     commands = {name: getattr(db, name) for name in
-                ("provision", "snapshot", "reserve", "confirm", "release", "get", "events")}
+                ("provision", "snapshot", "preview", "reserve", "confirm", "release", "get", "events")}
     failed = False
     for line_number, line in enumerate(sys.stdin, 1):
         try:

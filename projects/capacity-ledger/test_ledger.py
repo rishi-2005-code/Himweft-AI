@@ -52,6 +52,38 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.db.reserve("e", {f"radio{i}": 1 for i in range(100)})["state"],
                          "DECLINED")
 
+    def test_preview_reports_only_deficits_without_reserving(self):
+        self.db.provision({"radio": 3})
+        self.db.reserve("held", self.kit, 5)
+        before = self.db.snapshot()
+        proposed = {"van": 3, "driver": 1, "radio": 2}
+        self.assertEqual(self.db.preview(proposed), {
+            "at": 1000, "available": False, "shortfalls": {"driver": 1, "van": 2}
+        })
+        self.assertEqual(self.db.snapshot(), before)
+        self.assertEqual(len(self.db.events()), 1)
+        self.assertEqual(self.db.reserve("east", proposed)["state"], "DECLINED")
+        self.now += 5
+        self.assertEqual(self.db.preview(self.kit), {"at": 1005, "available": True, "shortfalls": {}})
+        self.assertEqual([e["state"] for e in self.db.events()], ["HELD", "DECLINED", "EXPIRED"])
+        self.assertEqual(self.db.reserve("west", self.kit)["state"], "HELD")
+
+    def test_preview_cli_rejects_invalid_bundles_and_keeps_processing(self):
+        commands = [
+            {"op": "preview", "items": items}
+            for items in ({"missing": 2}, {"van": True}, {"van": 3})
+        ]
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("run.py")), str(self.path)],
+            input="\n".join(map(json.dumps, commands)), text=True, capture_output=True, timeout=10,
+        )
+        unknown, invalid, valid = map(json.loads, result.stdout.splitlines())
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(unknown["error"], "unknown resource")
+        self.assertIn("error", invalid)
+        self.assertEqual(valid["result"]["shortfalls"], {"van": 1})
+        self.assertFalse(self.db.events())
+
     def test_restart_and_same_payload_do_not_extend_ttl(self):
         old = self.db.reserve("a", self.kit, 30)
         self.now += 10

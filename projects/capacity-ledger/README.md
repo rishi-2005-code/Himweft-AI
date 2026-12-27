@@ -25,6 +25,7 @@ Each line is one command and one transaction. Output is a JSON object containing
 | Operation | Input in addition to op | Behavior |
 | --- | --- | --- |
 | provision | resources map | Add fixed capacities. Reject conflicting totals. |
+| preview | items map | Check the bundle and report the additional units needed per scarce resource. |
 | reserve | request_id, items map, optional ttl | Hold the whole bundle for 1–86,400 seconds, default 300. |
 | confirm | request_id | Make a live hold permanent until release. |
 | release | request_id | Return held or confirmed quantities. |
@@ -33,6 +34,14 @@ Each line is one command and one transaction. Output is a JSON object containing
 | events | optional after, limit | Events with sequence greater than the cursor in ascending order, up to 1,000. |
 
 See [example.jsonl](example.jsonl) for complete requests. IDs are 1–64 ASCII letters, digits, underscores or hyphens. Quantities must be positive integers up to one million. A request ID is bound to the items and TTL. A retry returns the current receipt without renewing it. Changing the payload requires a new ID.
+
+For example, after North holds one van and the only driver, try this line.
+
+```json
+{"op":"preview","items":{"van":1,"driver":1}}
+```
+
+The result includes the check time in Unix seconds, `"available":false` and `"shortfalls":{"driver":1}`. A preview processes expired holds like a snapshot. It creates no booking and consumes no request ID. Another client can take capacity immediately afterward, so check the receipt from `reserve` before dispatching.
 
 ## State and recovery
 

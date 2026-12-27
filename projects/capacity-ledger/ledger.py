@@ -98,6 +98,20 @@ class Ledger:
         with self._transaction() as (db, _):
             return self._snapshot(db)
 
+    def _shortfalls(self, db, amounts):
+        stock = self._snapshot(db, amounts)
+        if stock.keys() != amounts.keys():
+            raise ValueError("unknown resource")
+        return {name: amounts[name] - row["free"] for name, row in stock.items()
+                if amounts[name] > row["free"]}
+
+    def preview(self, items):
+        """Explain a prospective bundle without holding units or using a request ID."""
+        amounts = quantities(items)
+        with self._transaction() as (db, now):
+            shortfalls = self._shortfalls(db, amounts)
+            return {"at": now, "available": not shortfalls, "shortfalls": shortfalls}
+
     def reserve(self, request_id, items, ttl=300):
         identifier(request_id)
         amounts = quantities(items)
@@ -109,11 +123,7 @@ class Ledger:
                     raise KeyConflict("use a new request ID for changed items or TTL")
                 return old
 
-            stock = self._snapshot(db, amounts)
-            if not amounts.keys() <= stock.keys():
-                raise ValueError("unknown resource")
-            available = all(stock[r]["free"] >= qty for r, qty in amounts.items())
-            state = "HELD" if available else "DECLINED"
+            state = "DECLINED" if self._shortfalls(db, amounts) else "HELD"
             db.execute("INSERT INTO bookings VALUES(?,?,?,?,?)",
                        (request_id, state, ttl, now + ttl, now))
             db.executemany("INSERT INTO items VALUES(?,?,?)",
